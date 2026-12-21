@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width,initial-scale=1.0" name="viewport">
+<title>正畸定量决策引擎 · 数值→确切方案</title>
+<style>
+:root{--blue:#1e5a8e;--blue2:#2e7dba;--ink:#1d2733;--sub:#5a6b7b;--line:#d8e2ea;--bg:#eef3f8;--ok:#14807a;--warn:#b8860b;--alert:#c0392b;--purple:#6b3a7a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#e9f0f7,#f6f9fc 55%,#eef5f2);color:var(--ink);line-height:1.55;padding:0 0 40px}
+header{background:linear-gradient(120deg,#1e5a8e,#2e7dba);color:#fff;padding:20px 22px 18px;box-shadow:0 3px 12px rgba(20,60,100,.18)}
+header h1{font-size:23px;letter-spacing:.5px}
+header p{font-size:13px;opacity:.92;margin-top:5px;max-width:960px}
+.wrap{max-width:1400px;margin:0 auto;padding:18px 16px}
+.grid{display:grid;grid-template-columns:430px 1fr;gap:16px;align-items:start}
+@media(max-width:1050px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 14px rgba(20,40,60,.06);margin-bottom:14px;overflow:hidden}
+.card h2{font-size:15px;color:var(--blue);padding:12px 15px;background:#f4f8fb;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px}
+.card .body{padding:12px 15px}
+.grp{margin-bottom:14px}
+.grp .gt{font-size:12.5px;font-weight:700;color:#2c6a9e;background:#edf4fa;border-radius:6px;padding:5px 9px;margin-bottom:7px;border-left:3px solid var(--blue2)}
+.row{display:grid;grid-template-columns:100px 84px 1fr;gap:7px;align-items:center;margin:5px 0;font-size:12.5px}
+.row label{color:#33475b;font-weight:600}
+.row input,.row select{width:100%;border:1px solid #cfdae4;border-radius:6px;padding:5px 7px;font-size:12.5px;color:var(--ink);background:#fff}
+.row input:focus,.row select:focus{outline:2px solid #bcd8f0;border-color:var(--blue2)}
+.jd{font-size:11.5px;padding:3px 7px;border-radius:5px;min-height:20px}
+.jd.ok{background:#e6f4f1;color:var(--ok)}
+.jd.warn{background:#fbf3dd;color:#8a6500}
+.jd.alert{background:#fbe9e7;color:var(--alert)}
+.ref{color:#93a3b1;font-size:10.5px;margin-left:2px}
+.fmia-box{background:#eef4fb;border:1px dashed #b9d3ec;border-radius:7px;padding:7px 10px;font-size:12.5px;color:#285f92;margin:6px 0}
+.btn{display:block;width:100%;border:none;background:linear-gradient(120deg,#1e5a8e,#2e7dba);color:#fff;font-size:15px;font-weight:700;padding:12px;border-radius:9px;cursor:pointer;box-shadow:0 3px 10px rgba(30,90,140,.25);margin-top:4px}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue2);box-shadow:none;font-size:12.5px;padding:8px;margin-top:8px}
+.section{margin-bottom:12px}
+.sec-t{font-size:13px;font-weight:700;color:#fff;background:#376b96;border-radius:7px 7px 0 0;padding:7px 11px}
+.sec-b{border:1px solid var(--line);border-top:none;border-radius:0 0 7px 7px;padding:10px 12px;background:#fcfdfe;font-size:13px}
+.redline{background:#fdecea;border:1px solid #f3c2bc;color:#a93226;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;margin:2px 4px 2px 0}
+.tag.b{background:#e3f0fa;color:#1e5a8e}.tag.r{background:#fbe9e7;color:#c0392b}.tag.g{background:#e6f4f1;color:#14807a}.tag.p{background:#f0e8f5;color:#6b3a7a}.tag.y{background:#fbf3dd;color:#8a6500}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+th{background:#f0f5f9;color:var(--blue)}
+.net{font-weight:700;color:#c0392b}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:9px}
+.pbox{background:#f6f9fb;border:1px solid var(--line);border-left:3px solid var(--blue2);border-radius:7px;padding:9px 11px}
+.pbox .pt{font-size:11.5px;font-weight:700;color:#376b96;margin-bottom:3px}
+.pbox .pv{font-size:12.5px;color:#243746}
+.tgt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+.ti{background:#eef5f1;border:1px solid #d3e6dd;border-radius:6px;padding:6px 9px;font-size:12px}
+.ti b{color:#14807a}
+.flag{background:#fff8e8;border-left:3px solid var(--warn);padding:7px 10px;border-radius:5px;margin:5px 0;font-size:12.5px;color:#7a5a00}
+.meta{background:#f2f4f7;border:1px dashed #c8d2dc;border-radius:8px;padding:10px 12px;font-size:12px;color:#5a6b7b}
+.foot{text-align:center;color:#93a3b1;font-size:11px;margin-top:16px;padding:0 16px}
+.empty{color:#93a3b1;font-size:13px;text-align:center;padding:26px 10px}
+/* 数值速查手册 */
+.refh{display:flex;align-items:center;gap:7px}
+.refh .cnt{margin-left:auto;font-size:11px;font-weight:400;color:#5a6b7b;background:#e3eef7;border-radius:12px;padding:2px 9px}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#3b82c4;color:#fff;font-size:11px;font-weight:700;cursor:pointer;line-height:1;vertical-align:middle;margin-left:4px}
+.qbtn:hover{background:#1e5a8e}
+.refbar{position:sticky;top:0;z-index:3}
+.refitem{border:1px solid var(--line);border-radius:8px;margin-bottom:7px;overflow:hidden;background:#fff}
+.refitem>summary{cursor:pointer;list-style:none;padding:8px 11px;font-size:12.5px;font-weight:700;color:#285f92;background:#f4f9fd;display:flex;align-items:center;gap:8px;user-select:none}
+.refitem>summary::-webkit-details-marker{display:none}
+.refitem>summary::before{content:'▸';color:#3b82c4;font-size:12px;transition:transform .15s}
+.refitem[open]>summary::before{transform:rotate(90deg)}
+.refitem .rb{padding:9px 12px;font-size:12px;line-height:1.6;color:#2d3e4d}
+.refitem .rb .ln{margin:3px 0}
+.refitem .rb .lb{display:inline-block;font-weight:700;color:#376b96;min-width:52px}
+.refitem .rb .norm{color:#14807a;font-weight:700}
+.refitem .rb .triad{background:#eef4fb;border-left:3px solid #3b82c4;border-radius:4px;padding:5px 8px;margin-top:5px;color:#285f92}
+.refitem.hl{box-shadow:0 0 0 2px #3b82c4;animation:hlpop 1.3s ease}
+@keyframes hlpop{0%{background:#fff6d8}100%{background:#fff}}
+.refsearch{width:100%;border:1px solid #cfdae4;border-radius:7px;padding:7px 10px;font-size:12.5px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+<h1>正畸定量决策引擎 · 数值 → 确切方案</h1>
+<p>输入头影测量、牙列咬合、软组织侧貌、全身/牙周/意愿及循证增补（Bolton、颈椎 CS 分期、气道/SDB、牙根吸收、牙周生物型、骨开窗、TMD、第三磨牙、修复需求、既往史）等指标，系统逐项判读、按「间隙预算 + 战略阶梯」收敛，直接输出减数牙位、支抗级别、扩弓分型与可用间隙、预期内收量、结束目标、保持方案，并给出掩饰成功率、气道/根吸收风险、知情同意要点与治疗周期估算。<b>v2.14 · 循证增补已落地</b>。数值为经典教材参考区间，仅供思维训练，临床须由资质医师结合个体影像与最新指南独立决策。</p>
+</header>
+<div class="wrap">
+<div class="grid">
+  <!-- 左：输入 -->
+  <div>
+    <div class="card"><h2>▍病例指标录入</h2><div class="body" id="inputs"></div></div>
+    <div class="card"><div class="body">
+      <button class="btn" id="runBtn">生成确切方案 →</button>
+      <button class="btn ghost" id="demoBtn">载入典型病例示例</button>
+      <button class="btn ghost" id="resetBtn">恢复默认</button>
+    </div></div>
+    <div class="card" id="refCard"><h2 class="refh">▍数值速查手册 <span class="cnt" id="refCnt"></span></h2><div class="body">
+      <input class="refsearch" id="refSearch" placeholder="搜索数值，如 IMPA / 下切牙 / 间隙…">
+      <div id="refList"></div>
+    </div></div>
+    <div class="card" id="lcqCard"><h2 class="refh">▍刘川崎 · 三维四项快速诊断 <span class="cnt" style="background:#f0e8f5; color:#6b3a7a">十分钟出方案</span></h2><div class="body">
+      <button class="btn" id="lcqBtn" style="background:linear-gradient(120deg,#6b3a7a,#8e5aa0)">按当前数值跑刘川崎诊断 →</button>
+      <div id="lcqOut"></div>
+    </div></div>
+  </div>
+  <!-- 右：输出 -->
+  <div id="output">
+    <div class="card"><div class="body"><div class="empty">在左侧录入指标后点击「生成确切方案」，这里将显示逐项判读与完整诊疗方案。</div></div></div>
+  </div>
+</div>
+<div class="foot">本工具为正畸临床思维训练辅助，所有角度/间隙为教材参考区间，不构成诊疗建议；实际决策须由具备资质的医师结合个体测量、影像与最新指南独立作出。</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+
+const FIELDS = [
+  {g:'① 基本情况 / 全身与牙周', items:[
+    {k:'age',l:'年龄',t:'n',d:12,u:'岁'},
+    {k:'growth',l:'生长潜力',t:'s',o:['有潜力(儿童/青少年)','无潜力(成人)'],d:0},
+    {k:'perio',l:'牙周状况',t:'s',o:['健康','轻度骨吸收','中度骨吸收','重度/活动期'],d:0},
+    {k:'habit',l:'不良习惯',t:'s',o:['无','吮指','咬唇/咬物','口呼吸','吐舌','多种习惯'],d:0},
+    {k:'will',l:'意愿/依从',t:'s',o:['配合良好','拒绝拔牙','拒绝手术','美观要求高','依从性差'],d:0},
+  ]},
+  {g:'② 矢状骨性（头影测量）', items:[
+    {k:'SNA',l:'SNA',t:'n',d:82,u:'°',ref:'82±3'},
+    {k:'SNB',l:'SNB',t:'n',d:80,u:'°',ref:'80±3'},
+    {k:'ANB',l:'ANB',t:'n',d:2,u:'°',ref:'2~4'},
+    {k:'Wits',l:'Wits',t:'n',d:0,u:'mm',ref:'男-1~0/女-2~0'},
+  ]},
+  {g:'③ 牙性切牙（头影测量）', items:[
+    {k:'U1SN',l:'U1-SN',t:'n',d:108,u:'°',ref:'105~110'},
+    {k:'IMPA',l:'IMPA',t:'n',d:92,u:'°',ref:'90±5'},
+  ]},
+  {g:'④ 垂直向（头影测量）', items:[
+    {k:'FMA',l:'FMA',t:'n',d:26,u:'°',ref:'25~30'},
+    {k:'SGo',l:'S-Go/N-Me',t:'n',d:64,u:'%',ref:'62~65'},
+  ]},
+  {g:'⑤ 牙列与咬合（定量）', items:[
+    {k:'overjet',l:'覆盖',t:'n',d:4,u:'mm',ref:'正常2~4'},
+    {k:'overbite',l:'覆合/开合',t:'s',o:['正常(≤切1/3)','深覆合Ⅰ度(1/3~1/2)','深覆合Ⅱ度(1/2~2/3)','深覆合Ⅲ度(>2/3)','开合Ⅰ度(<3mm)','开合Ⅱ度(3~5mm)','开合Ⅲ度(>5mm)','反覆合'],d:0},
+    {k:'spee',l:'Spee曲线',t:'n',d:3,u:'mm',ref:'0~2.5'},
+    {k:'crowding',l:'拥挤度',t:'n',d:6,u:'mm',ref:'轻<4/中4~8/重>8'},
+    {k:'expansion',l:'扩弓分型',t:'s',o:['不扩弓','牙性扩弓(慢扩/隐形/四眼簧)','青少年快速扩弓RPE/Hyrax','成人MARPE(种植钉辅助)','SARPE手术辅助'],d:0},
+    {k:'aspace',l:'去釉+推磨牙远中',t:'n',d:3,u:'mm',ref:'去釉+远中合计(扩弓另计)'},
+  ]},
+  {g:'⑥ 软组织侧貌（定量）', items:[
+    {k:'eUp',l:'E线上唇',t:'n',d:-1,u:'mm',ref:'中国人后1~2(负值=后)'},
+    {k:'eLow',l:'E线下唇',t:'n',d:0,u:'mm',ref:'线上或稍后'},
+    {k:'nla',l:'鼻唇角',t:'n',d:95,u:'°',ref:'东方95±3'},
+    {k:'profile',l:'面型',t:'s',o:['直面型','凸面型','凹面型'],d:0},
+  ]},
+  {g:'⑦ 循证增补 · 诊断定量（v1.7 落地）', items:[
+    {k:'bolton',l:'Bolton前牙比',t:'n',d:78.8,u:'%',ref:'国人78.8±1.72；正常77.2~78.8'},
+    {k:'cvm',l:'颈椎CS分期',t:'s',o:['未评估','CS1(距高峰约2年)','CS2(距高峰约1年)','CS3(高峰将至·功能矫治黄金窗)','CS4(已达高峰)','CS5(明显减缓)','CS6(基本完成)'],d:0},
+    {k:'sdb',l:'气道/SDB风险',t:'s',o:['无','打鼾','张口呼吸','腺样体/扁桃体肥大','已确诊OSAHS'],d:0},
+    {k:'rootRes',l:'牙根吸收风险',t:'s',o:['低(常规)','中(长疗程/转矩大)','高(根短/弯曲/外伤史/家族)'],d:0},
+  ]},
+  {g:'⑧ 循证增补 · 战略与战术（v1.7 落地）', items:[
+    {k:'perioBio',l:'牙周生物型',t:'s',o:['厚龈(安全)','中厚','薄龈(警惕退缩/黑三角)'],d:1},
+    {k:'boneFen',l:'骨开窗/开裂',t:'s',o:['CBCT未见','疑似(需CBCT)','确诊骨开窗','确诊骨开裂'],d:0},
+    {k:'tmd',l:'TMD状态',t:'s',o:['无症状','关节弹响','疼痛/功能障碍','已治疗稳定'],d:0},
+    {k:'thirdMolar',l:'第三磨牙状态',t:'s',o:['未萌/观察','正常萌出','阻生(建议评估)','已拔除'],d:0},
+  ]},
+  {g:'⑨ 循证增补 · 稳定与全身（v1.7 落地）', items:[
+    {k:'missing',l:'缺牙/修复需求',t:'s',o:['无','间隙关闭后需修复','埋伏牙需导萌','缺牙间隙需保持'],d:0},
+    {k:'prevTx',l:'既往治疗史',t:'s',o:['无','外院拔牙/支抗丢失','既往正畸(复发)','牙周系统治疗史'],d:0},
+    {k:'stage',l:'牙列阶段',t:'s',o:['乳牙期','替牙期','恒牙期','成人'],d:2},
+  ]},
+];
+
+// 数值速查手册数据：每个数值的测什么/正常值/代表什么/偏离指向/方案意义
+const REF_DOCS = [
+  {k:'SNA',t:'SNA · 上颌骨矢状位置',tag:'矢状骨性',rows:[
+    ['测什么','蝶鞍S—鼻根N（前颅底平面）与 N—上牙槽座点A 的夹角。'],
+    ['正常值','约 <span class="norm">82°±3°</span>。'],
+    ['代表什么','上颌骨本身相对颅底是前突还是后缩，不受下颌影响。'],
+    ['偏大>85°','上颌前突（骨性II类的上颌因素）→ 生长期口外弓/功能矫治抑制上颌；成人减数内收或 Le Fort I 后退。'],
+    ['偏小<79°','上颌后缩（骨性III类）→ 尽早前方牵引；成人正颌前移。'],
+  ],note:'⚠️ SNA 受 N 点与前颅底倾斜影响，必须结合 SNB、ANB 一起看，单值不下结论。'},
+  {k:'SNB',t:'SNB · 下颌骨矢状位置',tag:'矢状骨性',rows:[
+    ['测什么','SN 平面与 N—下牙槽座点B 的夹角。'],
+    ['正常值','约 <span class="norm">80°±3°</span>。'],
+    ['代表什么','下颌骨相对颅底的位置——判断下颌后缩/前突的核心指标。'],
+    ['偏小<77°','下颌后缩（骨性II常见）→ 生长期 Twinblock 导下颌向前（最重要适应证）；成人 BSSRO 前移或减数掩饰。'],
+    ['偏大>83°','下颌前突（骨性III常见）→ 早期控制，成人严重凹面型正颌。'],
+  ],note:'下颌生长难抑制，下颌后缩错过生长窗口只能靠手术。'},
+  {k:'ANB',t:'ANB · 上下颌矢状关系（骨性分型总开关）',tag:'矢状骨性',rows:[
+    ['测什么','NA 与 NB 的夹角（=SNA−SNB）。'],
+    ['正常值','约 <span class="norm">2°~4°</span>（安氏I类骨型）。'],
+    ['代表什么','上下颌骨之间矢状不调程度——把病例分入骨性 I/II/III 类的核心量化依据。'],
+    ['偏大>5°','骨性II类：轻度/生长期功能矫治；中度减数掩饰；重度成人正颌，ANB 越大越倾向手术。'],
+    ['偏小<0°','骨性III类：轻中度/儿童前方牵引+早期干预；重度成人正畸-正颌联合。'],
+  ],note:'⚠️ 高角患者 ANB 可能低估骨性不调、低角高估——此时看 Wits 校正。同样 ANB=6°，上颌因素与下颌因素方案完全不同。'},
+  {k:'Wits',t:'Wits 值 · 不受颅底倾斜影响的矢状关系',tag:'矢状骨性',rows:[
+    ['测什么','A、B 点分别向功能性𬌗平面作垂线得 AO、BO，测 BO−AO（mm）。'],
+    ['正常值','<span class="norm">男 −1~0mm，女 −2~0mm</span>。'],
+    ['代表什么','在𬌗平面上衡量上下颌矢状不调，避开 ANB 依赖前颅底、受颌平面旋转影响的缺点。'],
+    ['正值','II类倾向；负值→III类倾向。'],
+    ['用途','ANB 与临床矛盾时（高角/低角/颌平面陡）以 Wits 为准；一致则矢状诊断可靠。'],
+  ],note:'它直接量化中性矢状关系需相对移动多少 mm，对减数内收量、颌间牵引量有参考。'},
+  {k:'U1SN',t:'U1-SN · 上切牙唇倾程度',tag:'牙性切牙',rows:[
+    ['测什么','上中切牙长轴与 SN 平面夹角（Steiner 用 U1-NA 约22°、5mm）。'],
+    ['正常值','约 <span class="norm">105°~110°</span>。'],
+    ['代表什么','上切牙唇倾/直立/舌倾——揭示骨性不调有多少被牙性代偿掩盖。'],
+    ['偏大','上切牙唇倾（双颌前突、II类代偿）→ 有内收空间，适合减数内收改善侧貌。'],
+    ['偏小','上切牙直立/舌倾（II类2分类）→ 内收余地小，不宜再拔牙内收，倾向非减数/远中/扩弓。'],
+  ],note:'关键判据：排齐后切牙过度唇倾、唇突加重 → 必须改为减数。'},
+  {k:'IMPA',t:'IMPA · 下中切牙-下颌平面角（L1-MP）',tag:'牙性切牙',rows:[
+    ['测什么','下中切牙长轴与下颌平面（MP）的夹角，又称 <b>L1-MP</b>。'],
+    ['正常值','约 <span class="norm">90°±5°</span>（Tweed 认为 90°）。'],
+    ['代表什么','下切牙的倾斜与代偿状态——决定下前牙还能内收多少、会不会舌倾过度、复发风险多高。'],
+    ['偏大>95°','下切牙唇倾（III类代偿常见）→ 有内收/直立空间，III类掩饰性矫治可内收下切牙；减数可借内收改善切牙角。'],
+    ['偏小<85°','下切牙舌倾（II类2分类/拔牙后过度内收）→ 慎减数，再内收致牙根吸收、颏唇沟加深、复发；倾向非减数或片切。'],
+    ['方案角色','"支抗的哨兵"：治疗中复查 IMPA，舌倾过度提示支抗丢失/内收过量；保持阶段下前牙复发最常见，异常者需舌弓保持+长期随访。'],
+  ],note:'与 FMA、FMIA 构成 Tweed 三角：FMA + FMIA + IMPA = 180°（FMIA 正常 65~70°）。记忆：IMPA 大敢内收，IMPA 小别再收。'},
+  {k:'FMIA',t:'FMIA · Tweed 三角收口指标',tag:'牙性切牙',rows:[
+    ['测什么','下中切牙长轴与面平面（FH—Pog 连线）的夹角。'],
+    ['正常值','<span class="norm">65°~70°</span>。'],
+    ['代表什么','下切牙相对整个面部侧貌的位置——Tweed 判断是否需要减数、能否达到面部平衡的核心指标。'],
+    ['偏小','下切牙相对面平面过于唇倾 → Tweed 据此主张减数以下调下切牙、改善侧貌与平衡。'],
+    ['达标','提示下切牙位置与面型协调，是结束标准之一。'],
+  ],note:'FMA + FMIA + IMPA = 180°；高角（FMA 大）时 FMIA 目标需调整，不可机械套 65°。本引擎自动按 180−FMA−IMPA 计算。'},
+  {k:'FMA',t:'FMA · 下颌平面角（垂直分型第一指标）',tag:'垂直向',rows:[
+    ['测什么','下颌平面（MP）与眶耳平面（FH）的夹角。'],
+    ['正常值','<span class="norm">25°~30°</span>（<22°低角，22~30°均角，>30~32°高角）。'],
+    ['代表什么','下颌体倾斜度与垂直生长型——高角下颌向下后旋转、面下部过长；低角逆时针旋转、咬合力强。'],
+    ['高角>30°','支抗易丢失、开颌倾向 → 强支抗/种植体、横腭杆垂直控制，禁升高后牙的II类牵引。'],
+    ['低角<22°','支抗稳、咬合难开 → 颌内支抗为主，深覆合以前牙压低+后牙升高打开。'],
+  ],note:'垂直向是最"值钱"的一组判断：高角与低角方案几乎相反。'},
+  {k:'SGo',t:'S-Go / N-Me · 后前面高比',tag:'垂直向',rows:[
+    ['测什么','后面高（S-Go）与前面高（N-Me）之比（%）。'],
+    ['正常值','约 <span class="norm">62%~65%</span>。'],
+    ['代表什么','垂直生长型——比值小提示高角垂直生长，比值大提示低角水平生长。'],
+    ['偏小<62%','高角垂直生长型；偏大>65% 低角水平生长型。'],
+  ],note:'与 FMA 互为佐证，共同决定面下部高度控制策略。'},
+  {k:'Overjet',t:'覆盖 Overjet · 上前牙水平突出量',tag:'牙列咬合',rows:[
+    ['正常值','<span class="norm">2~4mm</span>（I度5~6，II度7~8，III度>8）。'],
+    ['代表什么','上切牙相对下切牙的水平前突量——直接换算内收量与支抗需求。'],
+    ['偏大','深覆盖 → 内收需求大；每内收 1mm 约需 2mm 间隙（控根内收），推动减数决策。'],
+    ['负值','反覆盖（III类）→ 需前导下颌或掩饰性内收下颌牙。'],
+  ],note:'覆盖是"前牙内收/突度减小"这一支出项的直接来源。'},
+  {k:'Overbite',t:'覆合 Overbite · 上前牙垂直覆盖量',tag:'牙列咬合',rows:[
+    ['正常值','<span class="norm">≤切1/3</span>；Ⅰ度1/3~1/2，Ⅱ度1/2~2/3，Ⅲ度>2/3。'],
+    ['代表什么','上前牙垂直覆盖下前牙的程度——决定咬合打开方式。'],
+    ['深覆合','低角：前牙压低+后牙升高；高角：仅前牙压低，禁升高后牙；均角：压低+适量升高。'],
+    ['开合','先纠病因（吐舌/口呼吸），高角严格垂直控制，骨性者评估正颌。'],
+  ],note:'垂直向型（FMA）决定深覆合/开合的具体打开方式，二者必须联看。'},
+  {k:'spee',t:'Spee 曲线深度 · 纵𬌗曲线',tag:'牙列咬合',rows:[
+    ['正常值','<span class="norm">0~2.5mm</span>。'],
+    ['代表什么','纵𬌗曲线深度——整平需要间隙，是间隙预算的支出项之一。'],
+    ['偏深','整平需间隙（约每 1mm Spee 需 1mm 间隙）；强行压低前牙可致牙根吸收/骨开窗，须结合垂直向决定整平程度。'],
+  ],note:'本引擎支出项：Spee整平 = max(0, Spee − 2)。'},
+  {k:'crowding',t:'拥挤度 · 间隙缺口',tag:'牙列咬合',rows:[
+    ['正常值','<span class="norm">轻<4 / 中4~8 / 重>8mm</span>。'],
+    ['代表什么','牙量与骨量不调的直接量化——间隙预算的核心支出项。'],
+    ['偏大','间隙缺口大 → 优先减数；排齐后切牙过度唇倾、唇突加重、牙弓宽度过度增加也是减数信号。'],
+  ],note:'约 70% 错颌涉及拥挤；"排得整齐"不等于"排得对"，间隙来源必须算清。'},
+  {k:'expansion',t:'扩弓分型 · 可用间隙来源',tag:'牙列咬合',rows:[
+    ['五档','不扩弓0 / 牙性2.5 / RPE3.5 / MARPE3.5 / SARPE8mm（可用间隙已折算周长效率）。'],
+    ['代表什么','把"牙弓狭窄"这一收入项定量——按骨缝成熟度与狭窄程度选档。'],
+    ['换算','牙弓周长增量 ≈ 磨牙间宽度增量 × 0.7~1；<b>拓宽 ≠ 排齐间隙</b>，不可用拓宽毫米数直接等同排齐间隙。'],
+  ],note:'牙性扩弓每侧上限2~3mm，过量是牙冠颊倾与骨板丧失；成人须 CBCT 看颊侧骨板，够用即止。'},
+  {k:'eUp',t:'E 线 · 软组织侧貌定量',tag:'软组织',rows:[
+    ['正常值','中国人上唇约后 <span class="norm">1~2mm</span>（负值=后在 E 线后），下唇线上或稍后。'],
+    ['代表什么','唇位相对 E 线（鼻尖—颏前点连线）——侧貌美观与内收目标的定量。'],
+    ['上唇前突','E线上唇>1mm → 需内收；<−3mm → 上唇后缩，忌内收。'],
+  ],note:'E 线有人种差异，东方人与白种人标准不同；内收目标须结合面型与患者诉求。'},
+  {k:'nla',t:'鼻唇角 · 上颌前突佐证',tag:'软组织',rows:[
+    ['正常值','东方人约 <span class="norm">95°±3°</span>。'],
+    ['代表什么','鼻底与上唇的关系——上颌前突/后缩的软组织佐证。'],
+    ['偏小<90°','上唇凸；偏大>105° 上颌后缩/上唇后缩。'],
+  ],note:'与上切牙位、E线交叉验证，避免被牙性代偿迷惑。'},
+  {k:'bolton',t:'Bolton指数 · 牙量宽度不调',tag:'循证增补',rows:[
+    ['测什么','前牙比＝下颌6前牙宽/上颌6前牙宽×100；全牙比＝下颌12牙/上颌12牙×100。'],
+    ['正常值','前牙比约 <span class="norm">77.2~78.8%</span>（国人78.8%±1.72%）；全牙比约 <span class="norm">91.3~91.5%</span>（国人91.5%±1.51%）。'],
+    ['代表什么','上下牙量宽度协调性；约5%错颌人群存在宽度不调，主因上颌侧切牙过小。'],
+    ['前牙比过大','下前牙相对过宽/上前牙过窄→终末咬合无法达中性覆合覆盖，需邻面去釉或修复加宽，且影响中线协调。'],
+    ['全牙比不调','磨牙关系无法中性，需片切/修复代偿。'],
+  ],note:'⚠️ Bolton 是减数牙位与终末咬合目标的前置校验，缺失会导致"排齐了却咬不上"。'},
+  {k:'cvm',t:'颈椎成熟度 CS1~CS6 · 生长潜力分期',tag:'循证增补',rows:[
+    ['测什么','在头颅侧位片上读 C2/C3/C4 椎体下缘形态，替代手腕骨片，免去额外投照。'],
+    ['CS1','C2/C3/C4 下缘平坦 → 距生长高峰约2年。'],
+    ['CS2','C2 下缘出现凹形 → 距高峰约1年。'],
+    ['CS3','C2/C3 下缘凹、椎体仍水平梯形 → 高峰将至1年内，<span class="norm">功能矫治器启动黄金窗</span>。'],
+    ['CS4','椎体下缘均凹、水平矩形 → 已达生长高峰。'],
+    ['CS5','椎体近正方形、间隙变小 → 生长明显减缓。'],
+    ['CS6','椎体变长、凹陷加深 → 生长基本完成。'],
+  ],note:'MP3 指骨分期可交叉验证。决策链：CS2–3 且 II 类下颌后缩→立即功能矫治导下颌；CS4 以后→生长改良窗口收窄，转向代偿/手术评估。'},
+  {k:'sdb',t:'睡眠呼吸障碍(SDB/OSAHS) · 气道交叉决策',tag:'循证增补',rows:[
+    ['测什么','头影+CBCT 气道影像显示狭窄部位、腺样体/扁桃体大小、舌骨位置、软腭形态。'],
+    ['筛查','II 类下颌后缩伴打鼾/张口呼吸 → 气道高危筛查；影像不能替代睡眠监测(AHI)。'],
+    ['误区澄清','正畸减数、牙列远中与 SDB 无必然因果，不可轻率归咎（AAO 白皮书 2026）。'],
+    ['干预','下颌前移矫治器(MAD)主用于轻中度 OSA 或 CPAP 不耐受；CPAP 降 AHI 更强但依从性较差。'],
+  ],note:'决策链：II 类下颌后缩+打鼾/张口呼吸→气道筛查→扩弓/前导改善气道+耳鼻喉/睡眠科联合，不盲目减数。'},
+];
+
+function renderInputs(){
+  let h='';
+  FIELDS.forEach(grp=>{
+    h+='<div class="grp"><div class="gt">'+grp.g+'</div>';
+    grp.items.forEach(it=>{
+      const hasRef=REF_DOCS.some(d=>d.k===it.k);
+      h+='<div class="row"><label>'+it.l+(hasRef?'<span class="qbtn" data-ref="'+it.k+'" title="查看数值速查">?</span>':'')+'</label>';
+      if(it.t==='s'){
+        h+='<select id="f_'+it.k+'" style="grid-column:span 2">';
+        it.o.forEach((o,i)=>h+='<option value="'+i+'"'+(i===it.d?' selected':'')+'>'+o+'</option>');
+        h+='</select>';
+      }else{
+        h+='<input id="f_'+it.k+'" type="number" step="0.5" value="'+it.d+'">';
+        h+='<span class="jd" id="j_'+it.k+'"></span>';
+      }
+      if(it.ref) h+='<span class="ref" style="grid-column:3">'+it.ref+'</span>';
+      h+='</div>';
+    });
+    h+='</div>';
+  });
+  h+='<div class="fmia-box">FMIA（Tweed三角自动计算）= 180° − FMA − IMPA = <b id="fmiaVal">62</b>°　<span style="color:#5a7">（目标 65~70°）</span></div>';
+  $('inputs').innerHTML=h;
+  // bind live judge
+  FIELDS.forEach(grp=>grp.items.forEach(it=>{
+    const el=$('f_'+it.k);
+    el.addEventListener('input',()=>{ if(it.t==='n') judgeOne(it.k,parseFloat(el.value)); updateFmia(); });
+    el.addEventListener('change',()=>{ updateFmia(); });
+    if(it.t==='n') judgeOne(it.k,it.d);
+  }));
+  updateFmia();
+}
+function updateFmia(){
+  const fma=parseFloat($('f_FMA').value)||0, impa=parseFloat($('f_IMPA').value)||0;
+  $('fmiaVal').textContent=(180-fma-impa).toFixed(1);
+}
+
+// ===== 数值速查手册 =====
+function renderRef(filter){
+  const q=(filter||'').trim().toLowerCase();
+  const list=$('refList');
+  if(!list) return;
+  let html='',n=0;
+  REF_DOCS.forEach(d=>{
+    if(q && !(d.t.toLowerCase().includes(q)||d.tag.includes(q)||d.rows.some(r=>r.join('').toLowerCase().includes(q)))) return;
+    n++;
+    html+='<details class="refitem" id="ref_'+d.k+'"><summary>'+d.t+' <span style="margin-left:auto;font-size:10px;color:#93a3b1;font-weight:400">'+d.tag+'</span></summary><div class="rb">';
+    d.rows.forEach(r=>{html+='<div class="ln"><span class="lb">'+r[0]+'</span>'+r[1]+'</div>';});
+    if(d.note) html+='<div class="triad">'+d.note+'</div>';
+    html+='</div></details>';
+  });
+  list.innerHTML=html||'<div class="empty">未找到相关数值</div>';
+  $('refCnt').textContent=n+' 项';
+}
+function openRef(k){
+  const el=$('ref_'+k);
+  if(!el) return;
+  el.open=true;
+  if($('refSearch')) $('refSearch').value='';
+  renderRef('');
+  const target=$('ref_'+k);
+  if(target){target.open=true;target.classList.add('hl');target.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>target.classList.remove('hl'),1400);}
+}
+function setJudge(k,status,text){
+  const el=$('j_'+k); if(!el) return;
+  el.className='jd '+status;
+  el.textContent=({ok:'● ',warn:'▲ ',alert:'✖ '})[status]+text;
+}
+function judgeOne(k,v){
+  if(isNaN(v)){setJudge(k,'','');return;}
+  switch(k){
+    case 'SNA':
+      if(v>85) setJudge(k,'alert','上颌前突因素');
+      else if(v<79) setJudge(k,'alert','上颌后缩因素');
+      else setJudge(k,'ok','上颌位置正常');
+      break;
+    case 'SNB':
+      if(v<77) setJudge(k,'alert','下颌后缩因素');
+      else if(v>83) setJudge(k,'alert','下颌前突因素');
+      else setJudge(k,'ok','下颌位置正常');
+      break;
+    case 'ANB':
+      if(v>5) setJudge(k,'alert','骨性II类');
+      else if(v>4) setJudge(k,'warn','偏II类');
+      else if(v<0) setJudge(k,'alert','骨性III类');
+      else if(v<2) setJudge(k,'warn','偏III类');
+      else setJudge(k,'ok','骨性I类');
+      break;
+    case 'Wits':
+      if(v>2) setJudge(k,'alert','II类倾向');
+      else if(v<-2) setJudge(k,'alert','III类倾向');
+      else setJudge(k,'ok','矢状协调');
+      break;
+    case 'U1SN':
+      if(v>112) setJudge(k,'warn','上切牙唇倾·有内收空间');
+      else if(v<103) setJudge(k,'warn','上切牙直立/舌倾·内收受限');
+      else setJudge(k,'ok','上切牙位置正常');
+      break;
+    case 'IMPA':
+      if(v>95) setJudge(k,'warn','下切牙唇倾·III类代偿');
+      else if(v<85) setJudge(k,'warn','下切牙舌倾·慎减数');
+      else setJudge(k,'ok','下切牙位置正常');
+      break;
+    case 'FMA':
+      if(v>30) setJudge(k,'alert','高角·支抗/垂直风险');
+      else if(v<22) setJudge(k,'warn','低角·支抗稳·咬合难开');
+      else setJudge(k,'ok','均角');
+      break;
+    case 'SGo':
+      if(v<62) setJudge(k,'warn','高角垂直生长型');
+      else if(v>65) setJudge(k,'warn','低角水平生长型');
+      else setJudge(k,'ok','垂直比例协调');
+      break;
+    case 'overjet':
+      if(v>8) setJudge(k,'alert','III度深覆盖');
+      else if(v>5) setJudge(k,'warn','II度深覆盖');
+      else if(v>4) setJudge(k,'warn','I度深覆盖');
+      else if(v<0) setJudge(k,'alert','反覆盖');
+      else setJudge(k,'ok','覆盖正常');
+      break;
+    case 'spee':
+      if(v>2.5) setJudge(k,'warn','偏深·整平需间隙');
+      else setJudge(k,'ok','曲线平缓');
+      break;
+    case 'crowding':
+      if(v>8) setJudge(k,'alert','重度拥挤');
+      else if(v>=4) setJudge(k,'warn','中度拥挤');
+      else setJudge(k,'ok','轻度拥挤');
+      break;
+    case 'eUp':
+      if(v>1) setJudge(k,'alert','上唇前突·需内收');
+      else if(v<-3) setJudge(k,'warn','上唇后缩·忌内收');
+      else setJudge(k,'ok','上唇位协调');
+      break;
+    case 'nla':
+      if(v<90) setJudge(k,'warn','鼻唇角小·上唇凸');
+      else if(v>105) setJudge(k,'warn','鼻唇角钝·上颌后缩');
+      else setJudge(k,'ok','鼻唇角协调');
+      break;
+    case 'bolton':
+      if(v>80.5) setJudge(k,'alert','前牙比过大·下牙相对过宽');
+      else if(v<76.5) setJudge(k,'alert','前牙比过小·上牙相对过宽');
+      else if(v>79.5||v<77) setJudge(k,'warn','临界·影响终末咬合');
+      else setJudge(k,'ok','Bolton协调');
+      break;
+  }
+}
+
+function vals(){
+  const o={};
+  FIELDS.forEach(g=>g.items.forEach(it=>{
+    o[it.k]= it.t==='s' ? parseInt($('f_'+it.k).value) : parseFloat($('f_'+it.k).value);
+  }));
+  o.FMIA=180-o.FMA-o.IMPA;
+  return o;
+}
+
+// ===== 扩弓分型 → 可用间隙映射（v1.6）=====
+// 牙弓周长增量≈磨牙间宽度增量×0.7~1；gain 为折算周长效率后的保守可用排齐间隙。
+const EXPANSION=[
+  {key:'none',label:'不扩弓',gain:0,range:'0',bone:0,note:'牙弓宽度充足或未选择扩弓。'},
+  {key:'dental',label:'牙性扩弓(慢扩/隐形/四眼簧)',gain:2.5,range:'2~4',bone:0.25,note:'牙性为主、每侧合理上限2~3mm；隐形矫治器需过矫治约150%并加根颊向转矩补偿，警惕颊倾、骨开窗。'},
+  {key:'rpe',label:'青少年快速扩弓RPE/Hyrax',gain:3.5,range:'3~4.5',bone:0.75,note:'骨缝未闭、骨效应约74.5%，磨牙间宽增约5mm、周长增约3.4mm；长期横向稳定，配合转矩控制防牙性回位。'},
+  {key:'marpe',label:'成人MARPE(种植钉辅助)',gain:3.5,range:'3~4',bone:0.6,note:'成人骨缝融合者，磨牙间宽增约4.8±1.5mm、腭中缝打开率约85%；骨性量略低于SARPE，避免手术。'},
+  {key:'sarpe',label:'SARPE手术辅助',gain:8,range:'8~12',bone:1,note:'严重骨性狭窄(需8~15mm)、骨缝完全融合者；手术创伤+4~6个月保持，须多学科评估。'},
+];
+function expansionInfo(idx){return EXPANSION[idx]||EXPANSION[0];}
+
+function decide(v){
+  const R={red:[],diagnosis:[],strategy:'',budget:{rows:[],net:0},plan:{},targets:[],retention:'',flags:[],
+           evidence:{mask:'',airway:'',root:'',consent:'',duration:''}};
+  const exp=expansionInfo(v.expansion);
+  const S=['有潜力(儿童/青少年)','无潜力(成人)'];
+  const P=['健康','轻度骨吸收','中度骨吸收','重度/活动期'];
+  const H=['无','吮指','咬唇/咬物','口呼吸','吐舌','多种习惯'];
+  const W=['配合良好','拒绝拔牙','拒绝手术','美观要求高','依从性差'];
+  const OB=['正常(≤切1/3)','深覆合Ⅰ度(1/3~1/2)','深覆合Ⅱ度(1/2~2/3)','深覆合Ⅲ度(>2/3)','开合Ⅰ度(<3mm)','开合Ⅱ度(3~5mm)','开合Ⅲ度(>5mm)','反覆合'];
+  const PR=['直面型','凸面型','凹面型'];
+  const growing = v.growth===0, adult=!growing;
+  const perio=v.perio, habit=v.habit, will=v.will;
+
+  // ===== 红线 =====
+  if(perio===3) R.red.push('牙周重度/活动期：正畸红线，须先系统牙周治疗、炎症控制后再评估，禁用大力内收。');
+  if(perio===2) R.red.push('牙周中度骨吸收：可正畸但须轻力、少移动、终身维护，拔牙大幅内收须极其慎重。');
+  if(habit===3||habit===5) R.red.push('口呼吸/多种习惯：先处理鼻咽阻塞与肌功能，否则高角/开颌倾向难控制、易复发。');
+
+  // ===== 骨性分型与成因 =====
+  let skel, cause=[];
+  const witsII=v.Wits>2, witsIII=v.Wits<-2;
+  let anbEff=v.ANB;
+  if((v.ANB>2&&witsIII)||(v.ANB<2&&witsII)) R.flags.push('ANB 与 Wits 冲突（高角/低角或颌平面旋转可能）：以 Wits 为准重新审视矢状诊断。');
+  if(v.ANB>5||witsII) skel='骨性II类';
+  else if(v.ANB<0||witsIII) skel='骨性III类';
+  else if(v.ANB>4) skel='临界偏II类';
+  else if(v.ANB<2) skel='临界偏III类';
+  else skel='骨性I类';
+  if(v.SNA>85) cause.push('上颌前突');
+  if(v.SNA<79) cause.push('上颌后缩');
+  if(v.SNB<77) cause.push('下颌后缩');
+  if(v.SNB>83) cause.push('下颌前突');
+  if(!cause.length) cause.push('骨性关系基本协调');
+
+  // 牙性代偿
+  let comp=[];
+  if(v.U1SN>112) comp.push('上切牙唇倾（代偿性掩盖骨性不调）');
+  if(v.U1SN<103) comp.push('上切牙直立/舌倾（II类2分类倾向）');
+  if(v.IMPA>95) comp.push('下切牙唇倾（III类代偿）');
+  if(v.IMPA<85) comp.push('下切牙舌倾（代偿/过度内收风险）');
+  if(!comp.length) comp.push('切牙代偿不明显');
+
+  // 垂直向
+  const vertical = v.FMA>30?'高角':(v.FMA<22?'低角':'均角');
+  R.diagnosis.push('矢状骨型：<b>'+skel+'</b>（ANB '+v.ANB+'°，Wits '+v.Wits+'mm），成因：'+cause.join(' + '));
+  R.diagnosis.push('牙性代偿：'+comp.join('；')+'；U1-SN '+v.U1SN+'°、IMPA '+v.IMPA+'°、FMIA '+v.FMIA.toFixed(1)+'°');
+  R.diagnosis.push('垂直骨面型：<b>'+vertical+'</b>（FMA '+v.FMA+'°，S-Go/N-Me '+v.SGo+'%）');
+  R.diagnosis.push('牙列咬合：覆盖 '+v.overjet+'mm、'+OB[v.overbite]+'、Spee '+v.spee+'mm、拥挤 '+v.crowding+'mm');
+  R.diagnosis.push('软组织侧貌：'+PR[v.profile]+'，E线上唇'+v.eUp+'mm/下唇'+v.eLow+'mm，鼻唇角'+v.nla+'°');
+  R.diagnosis.push('生长潜力：<b>'+S[v.growth]+'</b>；牙周：'+P[perio]+'；习惯：'+H[habit]+'；意愿：'+W[will]);
+
+  // ===== 战略阶梯 =====
+  const severe = Math.abs(v.ANB)>7;
+  const 凸 = v.profile===1, 凹 = v.profile===2, 直 = v.profile===0;
+  const needsRetract = 凸 && v.eUp>1;
+  if(perio===3){
+    R.strategy='<span class="tag r">红线优先</span> 暂缓正畸 → 先系统牙周治疗，炎症控制、口腔卫生达标后再重新评估可行性。';
+  } else if(adult && severe && (凸||凹) && will!==2){
+    R.strategy='<span class="tag p">正畸—正颌联合</span> 成人严重骨性'+skel+'（ANB '+v.ANB+'°）伴明显'+PR[v.profile]+'：正畸去代偿 + 正颌手术'+(skel==='骨性II类'?'（上颌 Le Fort I 后退/下颌 BSSRO 前移）':'（Le Fort I + BSSRO）')+'。单纯正畸掩饰有限。';
+  } else if(adult && will===2){
+    R.strategy='<span class="tag y">掩饰性代偿</span> 患者拒绝手术：接受骨性不调部分残留，以正畸代偿改善咬合与面型'+(skel==='骨性III类'?'（下颌前突者内收下切牙/下颌前磨牙掩饰）':'（内收上牙掩饰）')+'，需充分知情同意。';
+  } else if(growing && skel==='骨性II类' && v.SNB<77){
+    R.strategy='<span class="tag g">生长改良</span> 生长期骨性II类·下颌后缩：功能矫治器（Twinblock 等）导下颌向前，利用生长潜力，二期固定矫治精细调整。';
+  } else if(growing && skel==='骨性II类' && v.SNA>85){
+    R.strategy='<span class="tag g">生长改良</span> 生长期骨性II类·上颌前突：口外弓高位牵引/功能矫治抑制上颌，开辟下颌生长空间。';
+  } else if(growing && skel==='骨性III类' && v.SNA<79){
+    R.strategy='<span class="tag g">生长改良</span> 生长期骨性III类·上颌后缩：上颌快速扩弓 + 前方牵引促进上颌发育；下颌生长难控，须告知成年可能仍需手术。';
+  } else if(growing && skel==='骨性III类'){
+    R.strategy='<span class="tag g">早期干预</span> 生长期骨性III类：早期功能矫治/前方牵引控制反颌，定期随访评估下颌生长。';
+  } else {
+    R.strategy='<span class="tag b">正畸代偿</span> '+skel+(skel==='骨性I类'?'以牙性排齐、间隙管理、咬合调整为主':'以正畸掩饰性代偿改善咬合与侧貌')+'，重点在减数决策、支抗设计与垂直控制。';
+  }
+
+  // ===== 间隙预算 =====
+  let 支出={}, 收入={};
+  支出['牙列拥挤']=v.crowding;
+  支出['Spee整平']=Math.max(0,v.spee-2); // 整平到约2mm
+  const retractNeed=Math.max(0,v.overjet-4); // 水平需减小
+  支出['前牙内收/突度减小']=Math.round(retractNeed*2*10)/10; // 每1mm突度≈2mm间隙
+  收入['去釉+推磨牙远中']=v.aspace;
+  收入['扩弓('+exp.key+')']=exp.gain;
+  const totalOut=Object.values(支出).reduce((a,b)=>a+b,0);
+  const totalIn=Object.values(收入).reduce((a,b)=>a+b,0);
+  const net=Math.round((totalOut-totalIn)*10)/10;
+  R.budget={支出,收入,totalOut,totalIn,net,expansion:exp};
+
+  // ===== 减数决策 =====
+  let extraction, tooth='';
+  const 舌倾 = v.IMPA<85 || v.U1SN<103;
+  const strongRetract = needsRetract || retractNeed>=3;
+  let needExtract = net>4.5;
+  if(net>2&&net<=4.5 && strongRetract) needExtract=true;
+  if(直 && v.eUp<-2 && !strongRetract) needExtract=false;
+  if(舌倾 && !strongRetract){ needExtract=false; R.flags.push('切牙已舌倾/直立：不宜再减数内收，否则牙根舌倾、面型过凹、复发风险高。'); }
+  // III 类掩饰性代偿专属规则：成人骨性III类拒绝手术时，靠内收下颌牙掩饰，需减数
+  const iiiCamouflage = adult && skel==='骨性III类' && will===2;
+  if(iiiCamouflage && v.IMPA>90){ needExtract=true; }
+
+  if(needExtract){
+    // 牙位
+    if(iiiCamouflage) tooth='下颌第一前磨牙（34、44）或下切牙（掩饰性内收下颌牙、改善反覆盖）';
+    else if(skel==='骨性II类' && (v.SNB<77||v.SNA>85)) tooth='上颌第一前磨牙（14、24）'+(v.SNB<77?'，必要时下颌第二前磨牙协调':'');
+    else if(skel==='骨性III类' && v.SNB>83) tooth='下颌第一前磨牙（34、44）或下切牙（掩饰性内收）';
+    else if(凸 && v.U1SN>112 && v.IMPA>95) tooth='上下颌第一前磨牙（双颌前突最大内收）';
+    else if(v.crowding>=8) tooth='拥挤较重侧第一前磨牙，依中线/Bolton 定';
+    else tooth='依拥挤与突度主侧选第一前磨牙';
+    const why = iiiCamouflage ? '掩饰性代偿：借减数内收下颌牙改善反覆盖与侧貌（患者拒绝手术的替代方案）'
+                              : ('净间隙缺口 '+net+'mm，非减数来源不足，需减数获得内收/排齐间隙。');
+    extraction='<span class="tag r">减数 '+tooth+'</span> '+why;
+  } else if(net>0){
+    extraction='<span class="tag y">边界病例·动态评估</span> 净缺口 '+net+'mm：可先试非减数（去釉+扩弓+远中），随访切牙唇倾、唇突、牙弓宽度三信号；恶化则改减数。';
+  } else {
+    extraction='<span class="tag g">非减数</span> 净缺口 '+net+'mm（可用间隙已覆盖需求）：邻面去釉/扩弓/推磨牙远中即可，避免过度内收造成瘪嘴与黑三角。';
+  }
+
+  // ===== 支抗 =====
+  let anchorage;
+  if(vertical==='高角' || (strongRetract&&needExtract)){
+    anchorage='<span class="tag p">绝对/强支抗</span> '+((strongRetract&&needExtract)?'要求最大内收：种植体支抗（绝对支抗），避免支抗丢失；':'高角支抗易丢失：种植体或口外弓强支抗 + 横腭杆/垂直控制，禁用升高后牙的 II 类牵引。');
+  } else if(vertical==='低角'){
+    anchorage='<span class="tag g">颌内支抗为主</span> 低角支抗稳固、咬合力强：可用颌内/简单支抗；唯深覆合打开困难，宜前牙压低 + 后牙升高。';
+  } else {
+    anchorage='<span class="tag b">中度支抗</span> 均角：颌内支抗配合口外弓/横腭杆加强，按内收量调整。';
+  }
+  // 扩弓方案（v1.6）
+  let expansionPlan;
+  if(exp.key==='none'){
+    expansionPlan='<span class="tag g">未扩弓</span> 牙弓宽度未纳入间隙来源；若模型显示上/下颌宽度不足，应重新评估是否扩弓以增加可用间隙。';
+  }else{
+    const boneHint=exp.bone>=0.75?'骨效应为主、长期横向稳定，但须转矩控制防牙齿舌倾回位。':(exp.bone<=0.25?'牙性为主：隐形矫治器预设量需过矫治约150%并加根颊向转矩补偿，严格守住每侧2~3mm上限。':'骨性为主，兼顾牙性代偿控制。');
+    expansionPlan='<span class="tag g">'+exp.label+'</span> 扩弓贡献可用间隙约 '+exp.gain+'mm（该型区间 '+exp.range+'mm，已折算周长效率；已计入净缺口）。'+exp.note+' '+boneHint;
+  }
+  R.plan={extraction,anchorage,expansion:expansionPlan};
+
+  // ===== 预期内收量 =====
+  let retract='';
+  if(needExtract||strongRetract){
+    const targetOJ=3;
+    const wanted=Math.max(0,v.overjet-targetOJ);
+    retract='覆盖拟由 '+v.overjet+'mm 内收至约 '+targetOJ+'mm（水平内收约 '+wanted+'mm），按控根内收约需 '+Math.round(wanted*2)+'mm 间隙；唇位随之内收，E线上唇目标约 -2mm。';
+  } else {
+    retract='侧貌基本维持，内收量控制在最小（<1~2mm），以排齐和咬合调整为主。';
+  }
+
+  // ===== 咬合打开 =====
+  let bite='';
+  const deep=[1,2,3].includes(v.overbite);
+  const open=[4,5,6].includes(v.overbite);
+  if(deep && vertical==='低角') bite='深覆合 + 低角：咬合打开困难，以前牙压低 + 后牙升高（平面导板/摇椅弓）为主；避免过度拔牙内收（不利打开咬合），可耐受略唇倾下切牙。';
+  else if(deep && vertical==='高角') bite='深覆合 + 高角：以前牙压低为主，严禁升高后牙（加重开颌、下颌顺时针旋转），强支抗垂直控制。';
+  else if(deep) bite='深覆合 + 均角：前牙压低配合适量后牙升高，摇椅弓/平面导板，配合 Spee 整平。';
+  else if(open) bite='开合：先纠正病因（吐舌/口呼吸等），高角需严格垂直控制；骨性开颌评估正颌。';
+  else bite='覆合正常：维持现有垂直关系，整平 Spee 时避免过度压低切牙。';
+
+  // ===== 结束目标 =====
+  R.targets=[
+    ['SNA / SNB','按战略：'+((growing&&skel!=='骨性I类')?'争取骨性改善':(severe&&adult?'手术矫正':'基本维持'))],
+    ['ANB','2~4°'+(skel!=='骨性I类'?'（术/功能矫治后目标）':'')],
+    ['U1-SN','105~110°'],
+    ['IMPA','90±5°'],
+    ['FMIA','65~70°（当前 '+v.FMIA.toFixed(1)+'°）'],
+    ['FMA','维持 '+v.FMA+'°（高角不得增大）'],
+    ['覆盖','2~4mm'],
+    ['覆合','正常（≤切1/3）'],
+    ['Spee','0~2mm'],
+    ['E线上唇','后1~2mm（中国人）'],
+    ['鼻唇角','90~100°（东方人）'],
+  ];
+
+  // ===== 保持 =====
+  let ret=[];
+  if(needExtract) ret.push('减数/内收病例：保持间隙关闭，Hawley 保持器 + 舌弓，维持前牙转矩');
+  if(v.spee>2.5||v.crowding>=8) ret.push('严重拥挤/深 Spee：下前牙舌弓 + 压膜保持器，长期随访');
+  if(v.IMPA<85) ret.push('下切牙舌倾：舌弓保持 + 定期复查，警惕拥挤复发');
+  if(perio>0) ret.push('牙周受累：终身维护 + 必要时牙周夹板，3~6个月复查');
+  if(growing) ret.push('生长期：保持至生长结束，抑制上颌/导下颌结果需稳定后再停');
+  if(exp.key!=='none') ret.push('扩弓病例('+exp.label+')：永久/半永久保持指征——舌侧固定或压膜保持器长期戴用，重点防止牙齿舌倾回位（复发主要来自牙性直立，而非骨性宽度丢失）');
+  if(!ret.length) ret.push('常规：压膜或 Hawley 保持器，夜间戴用，逐年递减');
+  R.retention=ret.map(x=>'• '+x).join('<br>');
+
+  // ===== 风险与元认知 =====
+  if(vertical==='高角') R.flags.push('高角：支抗易丢失、开颌与牙根吸收风险高，全程垂直控制。');
+  if(v.spee>3) R.flags.push('Spee 偏深：整平需间隙，强行压低前牙可致牙根吸收/骨开窗，结合垂直向决定整平程度。');
+  if(v.U1SN>112||v.IMPA>95) R.flags.push('牙性代偿掩盖骨性不调：勿被"角度看着还行"迷惑，还原真实骨性关系。');
+  if(habit===4||habit===3) R.flags.push('吐舌/口呼吸未纠正：开颌与复发风险高，须先处理病因与肌功能训练。');
+  if(perio>0) R.flags.push('牙周受累：轻力、少移动、加强维护，禁止大幅内收威胁牙周长期健康。');
+  if(will===1) R.flags.push('患者拒绝拔牙：可先试非减数，但须预先告知解拥挤后唇突加重仍需减数的可能。');
+  if(exp.key==='dental') R.flags.push('牙性扩弓：每侧合理上限2~3mm，超过后获得的多是牙冠颊倾与颊侧骨板丧失；成人薄骨区颊侧骨板可薄至约0.72mm，须CBCT评估、够用即止。');
+  if(exp.key==='rpe') R.flags.push('青少年快速扩弓：8~14岁骨缝可塑期效果最佳，8岁前不宜快扩；治疗1周后拍片确认腭中缝分离，未分离须警惕牙槽骨/牙周损伤。');
+  if(exp.key==='marpe'||exp.key==='sarpe') R.flags.push('成人骨缝已融合：传统RME骨性移动仅10%~15%，须借MARPE(种植钉)或SARPE(手术)；扩弓量服从CBCT颊侧骨板条件，不可让骨板迁就预设量。');
+  if(exp.key!=='none') R.flags.push('扩弓间隙为周长折算后的可用值，非磨牙间宽度满额；不可用拓宽毫米数直接等同排齐间隙。');
+
+  // ===== 循证增补输出块（v1.7 落地：内核第八部分）=====
+  // 1) 掩饰治疗成功率边界（8.3）：可能成功 vs 可能失败
+  const boltonBad = v.bolton>80.5 || v.bolton<76.5;
+  const transverseBad = v.expansion>0; // 已纳入扩弓=存在横向骨性问题
+  const favorable = (vertical==='均角'||vertical==='低角') && Math.abs(v.ANB)<=5 && v.crowding<6 && !boltonBad && !transverseBad;
+  const unfavorable = vertical==='高角' || Math.abs(v.ANB)>6 || v.crowding>6 || boltonBad || transverseBad;
+  let maskCls = favorable?'g':(unfavorable?'r':'y');
+  let maskTxt;
+  if(skel==='骨性III类') maskTxt='III 类掩饰成功机会小于 II 类（内收下切牙虽改反覆盖但颊部更突），仅限轻度 III 类；长面型不宜掩饰。切牙矢状移动可纠深覆盖但不能改垂直向过度暴露。';
+  else if(favorable) maskTxt='具备掩饰成功条件：平均/水平生长型、轻度颌骨不调、拥挤&lt;4~6mm、软组织代偿好、无横向骨性问题；可用正畸代偿改善咬合与侧貌。';
+  else if(unfavorable) maskTxt='掩饰失败风险高：'+(vertical==='高角'?'垂直生长型/长面型不宜掩饰（颌间牵引伸长切牙加重暴露）；':'')+(Math.abs(v.ANB)>6?'中重度颌骨不调超出代偿极限；':'')+(v.crowding>6?'拥挤偏大；':'')+(boltonBad?'Bolton 不调；':'')+(transverseBad?'存在横向骨性问题；':'')+'建议评估正颌或接受部分残留。';
+  else maskTxt='掩饰边界病例：条件介于成功与失败之间，须结合软组织代偿、面型与患者意愿个体化判断，充分知情同意。';
+  R.evidence.mask='<span class="tag '+maskCls+'">'+(favorable?'可能成功':(unfavorable?'可能失败':'边界病例'))+'</span> '+maskTxt;
+
+  // 2) 气道/SDB风险（8.3）
+  const sdbRisk = v.sdb>=2 || (skel==='骨性II类' && v.SNB<77 && v.sdb>=1);
+  let airwayTxt;
+  if(v.sdb===4) airwayTxt='<span class="tag r">已确诊OSAHS</span> 正畸非主疗手段：下颌前移矫治器(MAD)主用于轻中度 OSA 或 CPAP 不耐受；重度应转睡眠科，CPAP 降 AHI 更强但依从性较差。正畸减数/远中与 SDB 无必然因果（AAO 白皮书 2026），不可轻率归咎。';
+  else if(sdbRisk) airwayTxt='<span class="tag y">高危筛查</span> II 类下颌后缩伴打鼾/张口呼吸/腺样体肥大 → 头影+CBCT 气道评估狭窄部位与腺样体/扁桃体/舌骨/软腭；影像不能替代睡眠监测(AHI)。扩弓/前导可改善气道，联合耳鼻喉/睡眠科，不盲目减数。';
+  else airwayTxt='<span class="tag g">低风险</span> 未见气道高危信号；如治疗中出现打鼾/张口呼吸再行气道筛查。';
+  R.evidence.airway=airwayTxt;
+
+  // 3) 医源性牙根吸收风险分层（8.4）
+  let rootLevel = v.rootRes, rootReasons=[];
+  if(v.rootRes===2) rootReasons.push('宿主高风险(根短/弯曲/外伤史/家族)');
+  if(needExtract) rootReasons.push('拔牙矫治（拔上颌前磨牙使上切牙根尖外吸收发生率增加约70%）');
+  if(strongRetract||v.U1SN>112||v.IMPA>95) rootReasons.push('转矩/内收根尖压力大');
+  if(v.spee>3) rootReasons.push('深 Spee 整平压低');
+  if(v.perio>0) rootReasons.push('牙周受累');
+  const rootHigh = v.rootRes===2 || (needExtract && (v.rootRes===1 || rootReasons.length>=3));
+  const rootMid = !rootHigh && (v.rootRes===1 || needExtract || rootReasons.length>=1);
+  let rootCls = rootHigh?'r':(rootMid?'y':'g');
+  let rootTxt = rootHigh
+    ? '高风险：'+rootReasons.join('、')+'。应对：轻力、间歇力、缩短疗程、转矩/压低谨慎、定期拍片监测，必要时减力或暂停；固定/永久保持。'
+    : (rootMid ? '中风险：'+rootReasons.join('、')+'。应对：控制力值与疗程，转矩移动谨慎，定期拍片复查根尖。'
+               : '低风险：常规轻力移动，按疗程拍片复查即可。');
+  R.evidence.root='<span class="tag '+rootCls+'">'+(rootHigh?'高':(rootMid?'中':'低'))+'风险</span> '+rootTxt+(v.rootRes===2?' <span class="meta" style="display:inline;padding:2px 6px">持续力比间歇力更易吸收，上颌切牙尤其侧切牙风险最高</span>':'');
+
+  // 4) 知情同意要点（8.3，2025 专家共识）
+  const stageName=['乳牙期','替牙期','恒牙期','成人'][v.stage];
+  let consent='<b>治疗周期预期</b>：'+stageName+'约'+(v.stage===0?'0.5~1年':v.stage===1?'每阶段约1年':v.stage===2?'2~3年':'约3年，复杂病例5年+')+'，复诊4~8周1次，保持至少2年、多数长期甚至终生。';
+  consent+='<br><b>风险告知</b>：初戴/加力后3~5天疼痛、脱矿/龋、牙龈炎/黑三角、牙髓损伤、牙齿松动、牙根吸收、TMJ症状、"牙套脸"；费用多为自费。';
+  if(adult && severe && (凸||凹) && will!==2) consent+='<br><b>正畸—正颌专属</b>：术前正畸使面型与咬合暂时恶化且去代偿不可逆，须确定手术方案后才开始；评估三级全麻耐受；术中风险含骨折/出血/感染/神经损伤/TMD。';
+  if(v.thirdMolar===2) consent+='<br><b>第三磨牙</b>：阻生第三磨牙萌出显著影响稳定，萌出前定期复诊定拔除。';
+  R.evidence.consent=consent;
+
+  // 5) 治疗周期估算（8.3）
+  let months = v.stage===0?9 : v.stage===1?12 : v.stage===2?30 : 36;
+  if(needExtract) months+=6;
+  if(severe) months+=12;
+  if(perio>0) months+=6;
+  if(v.rootRes===2) months+=6;
+  const moLow=Math.max(6,months-6), moHigh=months+6;
+  R.evidence.duration='<span class="tag b">约 '+(moLow/12).toFixed(1)+'~'+(moHigh/12).toFixed(1)+' 年（'+moLow+'~'+moHigh+' 个月）</span> 估算基于牙列阶段与复杂度（减数/严重骨性/牙周/根吸收风险加成），实际以个体疗程为准。';
+
+  // 把新变量中的高危信号汇入 flags
+  if(v.bolton>80.5||v.bolton<76.5) R.flags.push('Bolton 指数不调（前牙比 '+v.bolton+'%）：减数牙位与终末咬合目标须前置校验，否则"排齐了却咬不上"，需邻面去釉或修复加宽代偿。');
+  if(v.cvm>=1&&v.cvm<=3&&growing&&skel==='骨性II类'&&v.SNB<77) R.flags.push('颈椎 CS'+v.cvm+' 期：功能矫治器导下颌的黄金窗口，与生长潜力判断交叉验证一致。');
+  if(v.cvm>=5) R.flags.push('颈椎 CS'+v.cvm+' 期：生长明显减缓/基本完成，生长改良窗口收窄，转向代偿或手术评估。');
+  if(v.perioBio===2) R.flags.push('薄龈生物型：正畸中警惕牙龈退缩加重与黑三角，控转矩、必要时术前嵴上纤维切断或软组织增量。');
+  if(v.boneFen>=2) R.flags.push('CBCT 确诊骨开窗/开裂：牙齿移动边界受限，须轻力、控转矩，必要时 GBR/PAOO 骨增量拓宽安全边界。');
+  if(v.tmd===2) R.flags.push('TMD 疼痛/功能障碍：正畸前须联合评估关节，稳定后再启动，避免加重关节负担。');
+  if(v.prevTx===1) R.flags.push('外院拔牙致支抗丢失：二次矫治须重新设计间隙，可口外弓推磨牙向后重获间隙。');
+  if(v.missing===1) R.flags.push('间隙关闭集中后需修复：属永久/半永久保持指征，修复时机与保持器设计需多学科协同。');
+
+  return R;
+}
+
+function render(){
+  const v=vals(), R=decide(v);
+  let h='';
+  if(R.red.length) h+='<div class="redline">✖ 红线预警<br>'+R.red.join('<br>')+'</div>';
+
+  h+='<div class="section"><div class="sec-t">① 诊断归纳</div><div class="sec-b">'+R.diagnosis.map((d,i)=>'<div style="margin:3px 0">'+(i+1)+'. '+d+'</div>').join('')+'</div></div>';
+
+  h+='<div class="section"><div class="sec-t">② 战略路线（三级阶梯定位）</div><div class="sec-b">'+R.strategy+'</div></div>';
+
+  const b=R.budget;
+  h+='<div class="section"><div class="sec-t">③ 间隙预算（数值 → 减数判断的计算骨架）</div><div class="sec-b">';
+  h+='<table><tr><th>支出项（需要间隙）</th><th>mm</th><th>收入项（可用间隙）</th><th>mm</th></tr>';
+  const ek=Object.keys(b.支出),ik=Object.keys(b.收入),n=Math.max(ek.length,ik.length);
+  for(let i=0;i<n;i++){
+    h+='<tr><td>'+(ek[i]||'—')+'</td><td>'+(ek[i]?b.支出[ek[i]]:'—')+'</td><td>'+(ik[i]||'—')+'</td><td>'+(ik[i]?b.收入[ik[i]]:'—')+'</td></tr>';
+  }
+  h+='<tr><td><b>支出合计</b></td><td><b>'+b.totalOut+'</b></td><td><b>收入合计</b></td><td><b>'+b.totalIn+'</b></td></tr>';
+  h+='<tr><td colspan="3"><b>净缺口 = 支出 − 收入</b></td><td class="net">'+b.net+' mm</td></tr></table>';
+  h+='</div></div>';
+
+  h+='<div class="section"><div class="sec-t">④ 确切方案</div><div class="sec-b"><div class="plan-grid">';
+  h+='<div class="pbox"><div class="pt">减数决策</div><div class="pv">'+R.plan.extraction+'</div></div>';
+  h+='<div class="pbox"><div class="pt">支抗设计</div><div class="pv">'+R.plan.anchorage+'</div></div>';
+  h+='<div class="pbox"><div class="pt">预期内收量</div><div class="pv">'+retractText(R,v)+'</div></div>';
+  h+='<div class="pbox"><div class="pt">咬合打开方式</div><div class="pv">'+biteText(R,v)+'</div></div>';
+  h+='<div class="pbox"><div class="pt">扩弓方案</div><div class="pv">'+R.plan.expansion+'</div></div>';
+  h+='</div></div></div>';
+
+  h+='<div class="section"><div class="sec-t">⑤ 矫治结束目标（定量）</div><div class="sec-b"><div class="tgt">';
+  R.targets.forEach(t=>h+='<div class="ti">'+t[0]+'：<b>'+t[1]+'</b></div>');
+  h+='</div></div></div>';
+
+  h+='<div class="section"><div class="sec-t">⑥ 保持方案</div><div class="sec-b">'+R.retention+'</div></div>';
+
+  if(R.flags.length){
+    h+='<div class="section"><div class="sec-t">⑦ 风险与元认知提示</div><div class="sec-b">';
+    R.flags.forEach(f=>h+='<div class="flag">'+f+'</div>');
+    h+='<div class="meta" style="margin-top:8px">数值不决策，组合才决策；所有阈值为参考区间，边界病例靠临床面型、模型与生长潜力打破平衡。保持是诊断与治疗设计阶段就要考虑的问题，不是结束后的补救。</div>';
+    h+='</div></div>';
+  }
+  // ===== ⑧ 循证增补输出（v1.7 落地）=====
+  h+='<div class="section"><div class="sec-t" style="background:#5a6b3a">⑧ 循证增补判读 · 掩饰/气道/根吸收/知情同意（v1.7）</div><div class="sec-b">';
+  h+='<div class="pbox" style="border-left-color:#5a6b3a;margin-bottom:8px"><div class="pt">掩饰治疗成功率边界</div><div class="pv">'+R.evidence.mask+'</div></div>';
+  h+='<div class="pbox" style="border-left-color:#2e7dba;margin-bottom:8px"><div class="pt">气道 / SDB 风险</div><div class="pv">'+R.evidence.airway+'</div></div>';
+  h+='<div class="pbox" style="border-left-color:#c0392b;margin-bottom:8px"><div class="pt">医源性牙根吸收风险</div><div class="pv">'+R.evidence.root+'</div></div>';
+  h+='<div class="pbox" style="border-left-color:#6b3a7a;margin-bottom:8px"><div class="pt">治疗周期估算</div><div class="pv">'+R.evidence.duration+'</div></div>';
+  h+='<div class="pbox" style="border-left-color:#b8860b"><div class="pt">知情同意要点</div><div class="pv">'+R.evidence.consent+'</div></div>';
+  h+='<div class="meta" style="margin-top:8px">本区依据内核第八部分循证增补（知情同意 2025 共识、AAO 睡眠呼吸障碍白皮书 2026、牙根吸收与掩饰边界研究综述等），为思维训练参考，非诊疗建议。</div>';
+  h+='</div></div>';
+  $('output').innerHTML='<div class="card"><div class="body">'+h+'</div></div>';
+}
+// 供 render 取用方案细节文本
+function retractText(R,v){
+  // 从 plan 中复用：这里重新计算简洁版
+  const target=3,wanted=Math.max(0,v.overjet-target);
+  if(R.plan.extraction.indexOf('减数')>=0||wanted>=3)
+    return '覆盖 '+v.overjet+'→约'+target+'mm（水平内收约'+wanted+'mm），约需'+Math.round(wanted*2)+'mm 间隙；E线上唇目标约 -2mm。';
+  return '侧貌基本维持，内收控制在最小（<1~2mm），以排齐与咬合为主。';
+}
+function biteText(R,v){
+  const deep=[1,2,3].includes(v.overbite),open=[4,5,6].includes(v.overbite);
+  const vertical=v.FMA>30?'高角':(v.FMA<22?'低角':'均角');
+  if(deep&&vertical==='低角')return '深覆合+低角：前牙压低+后牙升高（导板/摇椅弓），忌过度拔牙内收。';
+  if(deep&&vertical==='高角')return '深覆合+高角：前牙压低为主，禁升高后牙，强支抗垂直控制。';
+  if(deep)return '深覆合+均角：前牙压低配合适量后牙升高，配合Spee整平。';
+  if(open)return '开合：先纠病因（吐舌/口呼吸），高角严格垂直控制，骨性者评估手术。';
+  return '覆合正常：维持垂直关系，整平Spee时避免过量压低切牙。';
+}
+
+function setDemo(){
+  const demo={age:12,growth:0,perio:0,habit:0,will:0,SNA:82,SNB:80,ANB:2,Wits:0,U1SN:108,IMPA:92,FMA:26,SGo:64,overjet:4,overbite:0,spee:3,crowding:6,expansion:0,aspace:3,eUp:-1,eLow:0,nla:95,profile:0,bolton:78.8,cvm:0,sdb:0,rootRes:0,perioBio:1,boneFen:0,tmd:0,thirdMolar:0,missing:0,prevTx:0,stage:2};
+  Object.keys(demo).forEach(k=>{const el=$('f_'+k);if(el)el.value=demo[k];});
+  FIELDS.forEach(g=>g.items.forEach(it=>{if(it.t==='n')judgeOne(it.k,parseFloat($('f_'+it.k).value));}));
+  updateFmia(); render();
+}
+function reset(){renderInputs();}
+
+// ===== 刘川崎「三维四项」快速诊断模块 =====
+// 依据：内核第九部分 9.1~9.3、9.10~9.12（三维×三项九宫格 + APO线 + 内收指征三分法 + 间隙账）
+function luanYield(v){
+  // 内收指征三分法（9.12）：能收 / 不能收 / 无需收
+  const protrusiveUpper=v.U1SN>110, protrusiveLower=v.IMPA>95;
+  const protrusive=protrusiveUpper||protrusiveLower;
+  if(!protrusive && v.IMPA<90) return {type:'无需收',cls:'g',desc:'切牙不突（U1-SN '+v.U1SN+'°/IMPA '+v.IMPA+'°偏直立）→ 无内收指征，这是骨性为主病例的常态。间隙账内收项 = 0。'};
+  if(v.IMPA<85||v.U1SN<103) return {type:'不能收',cls:'r',desc:'切牙已直立/舌倾或根尖抵后界，无内收空间（硬组织边界）→ 想收也收不了，禁再内收（牙根吸收/颏唇沟加深）。'};
+  return {type:'能收',cls:'y',desc:'切牙唇倾（U1-SN '+v.U1SN+'°/IMPA '+v.IMPA+'°），有内收需求 → 该收；须先确认 L1-APO 与根尖—骨界关系（硬组织定内收量）。'};
+}
+function runLcq(){
+  const v=vals();
+  const sagittal = v.ANB>5||v.Wits>2?'II类':(v.ANB<0||v.Wits<-2?'III类':'I类');
+  const vertical = v.FMA>30?'高角':(v.FMA<22?'低角':'均角');
+  const widthFlag = v.expansion>0;
+  const boneMain = Math.abs(v.ANB)>5; // 骨性为主
+  const yin=luanYield(v);
+  // 突的来源分型（9.11）
+  const source = boneMain
+    ? '骨性为主 → 出路在生长改良/前导下颌/正颌，内收只是掩饰'
+    : (v.U1SN>110||v.IMPA>95 ? '牙性为主 → 出路在内收唇倾切牙，扩弓/拔牙都是为内收腾间隙' : '颌骨关系基本协调、切牙不突 → 以排齐/咬合调整为主');
+  // 间隙账（9.11/9.12）：排齐(拥挤) + 整平(Spee超2mm) + 内收×2(仅当有内收指征)
+  const ping=v.crowding;
+  const flat=Math.max(0,v.spee-2);
+  const retract=(yin.type==='能收')?Math.round((Math.max(0,v.U1SN-108)+Math.max(0,v.IMPA-95))*2):0;
+  const need=ping+flat+retract;
+  // AP0 线提示（9.2）
+  const apo = 'L1-APO 理想落 APO 线上或线前 1~3mm（不超3mm）；根尖位于下颌牙槽骨中点±2mm。硬组织边界定内收量，非软组织凸点。';
+  // 扩弓窗口（9.10）
+  const window = v.growth===0
+    ? '成人：腭中缝已闭合→骨性扩弓窗口关，靠牙性代偿（量有限易复发）；需大骨性量只能 SARPE/骨支抗/正颌。'
+    : '青少年：腭中缝未闭、有生长潜力→骨性扩弓窗口开（RPE/前方牵引借生长）。';
+  let h='';
+  h+='<div class="section" style="margin-top:10px"><div class="sec-t" style="background:#6b3a7a">① 三维归类（先摆正，别对调）</div><div class="sec-b">';
+  h+='<div class="tgt"><div class="ti">矢状向：<b>'+sagittal+'</b>（ANB '+v.ANB+'°/Wits '+v.Wits+'mm；前突·覆盖·安氏·切牙唇倾）</div>';
+  h+='<div class="ti">垂直向：<b>'+vertical+'</b>（FMA '+v.FMA+'°；高低角/Spee '+v.spee+'mm/覆合）</div>';
+  h+='<div class="ti">宽度向：<b>'+(widthFlag?'已纳入扩弓':'未评估')+'</b>（反合/磨牙尖牙间宽/腭弓）——居首位，最易漏</div></div>';
+  h+='<div class="meta" style="margin-top:6px">诊断须写全"上颌相对下颌狭窄"并点明是否制约矢状/垂直向；宽度向问题塞矢状、前凸塞水平＝框架先塌。</div></div></div>';
+
+  h+='<div class="section"><div class="sec-t" style="background:#6b3a7a">② 突的来源分型（决定下游全部决策）</div><div class="sec-b">'+source+'</div></div>';
+
+  h+='<div class="section"><div class="sec-t" style="background:#6b3a7a">③ 内收指征三分法</div><div class="sec-b"><span class="tag '+yin.cls+'">'+yin.type+'</span> '+yin.desc+'</div></div>';
+
+  h+='<div class="section"><div class="sec-t" style="background:#6b3a7a">④ 间隙账（含内收项）</div><div class="sec-b">';
+  h+='<table><tr><th>项目</th><th>mm</th><th>判据</th></tr>';
+  h+='<tr><td>排齐</td><td>'+ping+'</td><td>拥挤度</td></tr>';
+  h+='<tr><td>整平</td><td>'+flat+'</td><td>Spee 超 2mm 部分（'+v.spee+'−2）</td></tr>';
+  h+='<tr><td>内收×2</td><td>'+retract+'</td><td>'+(retract>0?'切牙唇倾、有内收指征才计':'切牙不突→内收项=0，死套会多算6~8mm')+'</td></tr>';
+  h+='<tr><td><b>总需求</b></td><td><b>'+need+'</b></td><td>三者不可兼得时把缺口摆上台面与患者沟通</td></tr></table>';
+  h+='<div class="meta" style="margin-top:6px">成人"磨牙远移"能力有限、无生长潜力可借，不能当万能凑间隙项；间隙来源必须成对出现（唇倾↔后推、扩弓↔缩弓、片切↔拔牙、保留合理Spee）。</div></div></div>';
+
+  h+='<div class="section"><div class="sec-t" style="background:#6b3a7a">⑤ APO 线 + 扩弓窗口</div><div class="sec-b">';
+  h+='<div class="flag" style="background:#f5eef8;border-color:#6b3a7a;color:#5a2d68">'+apo+'</div>';
+  h+='<div class="flag" style="background:#f5eef8;border-color:#6b3a7a;color:#5a2d68">'+window+'</div>';
+  h+='<div class="meta" style="margin-top:6px">先定下颌后定上颌；切导∥髁导；Tweed 三角仅适用骨性I类均角，II/III类及高低角须用 APO 线个性化定位。证据：讲师临床经验★★★★，与内核循证条目冲突时以后者为准。</div></div></div>';
+  $('lcqOut').innerHTML='<div class="card"><div class="body">'+h+'</div></div>';
+}
+
+renderInputs();
+renderRef('');
+$('runBtn').addEventListener('click',render);
+$('lcqBtn').addEventListener('click',runLcq);
+$('demoBtn').addEventListener('click',setDemo);
+$('resetBtn').addEventListener('click',reset);
+$('refSearch').addEventListener('input',e=>renderRef(e.target.value));
+$('inputs').addEventListener('click',e=>{
+  const b=e.target.closest('.qbtn');
+  if(b) openRef(b.getAttribute('data-ref'));
+});
+render();
+</script>
+</body>
+</html>
