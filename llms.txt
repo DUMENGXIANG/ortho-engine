@@ -1,0 +1,15 @@
+# 正畸定量决策引擎 · Orthodontic Quantitative Decision Engine
+
+> 基于正畸思维内核 v2.13 的定量方案决策工具：从头影测量、牙列咬合、软组织侧貌到全身风险逐项判读，按「间隙预算 + 战略阶梯」收敛，输出减数牙位、支抗级别、扩弓分型与保持方案，含掩饰成功率 / 气道 / 根吸收等循证增补判读。
+
+## 在线使用 / Live
+- [在线工具](https://dumengxiang.github.io/ortho-engine/)
+
+## 可读文档 / Docs (raw, AI 可直接读取)
+- [README.md](https://raw.githubusercontent.com/DUMENGXIANG/ortho-engine/master/README.md): 功能与使用方法
+- [CHANGELOG.md](https://raw.githubusercontent.com/DUMENGXIANG/ortho-engine/master/CHANGELOG.md): 版本历史
+- [内核落差补齐说明.md](https://raw.githubusercontent.com/DUMENGXIANG/ortho-engine/master/docs/内核落差补齐说明.md): 思维内核一致性核对
+- [源码版 HTML](https://raw.githubusercontent.com/DUMENGXIANG/ortho-engine/master/src/正畸定量决策引擎.html): 可读源码（单文件网页工具）
+
+## 仓库 / Repository
+- https://github.com/DUMENGXIANG/ortho-engine
